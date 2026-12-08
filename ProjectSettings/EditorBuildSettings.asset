@@ -11,6 +11,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Markerless.unity
     guid: c49ebba8cadc65e4aa8aa790eb0932e3
+  - enabled: 1
+    path: Assets/Scenes/VideoAR.unity
+    guid: ef9d0b18f0e8432bb9da248d77cd33f1
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0
