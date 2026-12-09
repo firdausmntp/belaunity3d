@@ -1,10 +1,17 @@
 name: Build Android APK
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -94,10 +101,32 @@ jobs:
               install -m 644 launcher/build/outputs/apk/debug/launcher-debug.apk /export/belaunity3d.apk
             '
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v7
-        with:
-          name: belaunity3d-android
-          path: build/Android/belaunity3d.apk
-          if-no-files-found: error
-          retention-days: 7
+      - name: Publish direct APK to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          apk_path="build/Android/belaunity3d.apk"
+          if [[ ! -f "$apk_path" ]]; then
+            echo "APK not found at $apk_path"
+            exit 1
+          fi
+          tag="latest-apk"
+          short_sha="${GITHUB_SHA::7}"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk_path" --repo "$GITHUB_REPOSITORY" --clobber
+            gh release edit "$tag" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "Latest Android APK" \
+              --notes "Direct APK build from commit \`${short_sha}\` (run #${GITHUB_RUN_NUMBER})."
+          else
+            gh release create "$tag" "$apk_path" \
+              --repo "$GITHUB_REPOSITORY" \
+              --target "$GITHUB_SHA" \
+              --prerelease \
+              --title "Latest Android APK" \
+              --notes "Direct APK build from commit \`${short_sha}\` (run #${GITHUB_RUN_NUMBER})."
+          fi
+          {
+            echo "### Download APK Langsung (tanpa ZIP)"
+            echo "- [belaunity3d.apk](https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/belaunity3d.apk)"
+          } >> "$GITHUB_STEP_SUMMARY"
