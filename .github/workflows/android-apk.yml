@@ -10,6 +10,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      UNITY_ANDROID_IMAGE: unityci/editor:ubuntu-6000.0.85f2-android-3
     steps:
       - name: Free space for the Unity Docker image
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -37,7 +39,13 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         run: python3 .github/ci/prepare-android.py
 
-      - name: Build APK with Unity
+      - name: Check Google Maven access
+        run: |
+          curl --fail --silent --show-error --location --retry 3 --max-time 30 \
+            --output /dev/null \
+            https://dl.google.com/dl/android/maven2/com/android/application/com.android.application.gradle.plugin/9.1.1/com.android.application.gradle.plugin-9.1.1.pom
+
+      - name: Export Android Gradle project with Unity
         uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -45,15 +53,36 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
         with:
           unityVersion: auto
+          customImage: ${{ env.UNITY_ANDROID_IMAGE }}
           targetPlatform: Android
-          androidExportType: androidPackage
+          androidExportType: androidStudioProject
           buildName: belaunity3d
           allowDirtyBuild: true
+
+      - name: Assemble installable APK with Gradle
+        run: |
+          # Use the bundled SDK, JDK and Gradle with the runner's network.
+          docker run --rm --network host \
+            --volume "$PWD/build/Android:/export" \
+            "$UNITY_ANDROID_IMAGE" /bin/bash -e -u -o pipefail -c '
+              android_player=/opt/unity/Editor/Data/PlaybackEngines/AndroidPlayer
+              export JAVA_HOME="$android_player/OpenJDK"
+              export ANDROID_HOME="$android_player/SDK"
+
+              mapfile -t settings < <(find /export -maxdepth 3 -name settings.gradle -type f)
+              if (( ${#settings[@]} != 1 )); then
+                echo "Expected one exported Unity Gradle project under /export."
+                exit 1
+              fi
+              cd "$(dirname "${settings[0]}")"
+              "$android_player/Tools/gradle/bin/gradle" --no-daemon --info --stacktrace :launcher:assembleDebug
+              install -m 644 launcher/build/outputs/apk/debug/launcher-debug.apk /export/belaunity3d.apk
+            '
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: belaunity3d-android
-          path: build/Android/**/*.apk
+          path: build/Android/belaunity3d.apk
           if-no-files-found: error
           retention-days: 7
