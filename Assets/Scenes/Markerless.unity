@@ -1043,15 +1043,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.15
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalScale.y
-      value: 0.15
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalScale.z
-      value: 0.15
+      value: 0.4
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1059,7 +1059,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.129
+      value: 0.08882
       objectReference: {fileID: 0}
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_LocalPosition.z
@@ -1096,22 +1096,6 @@ PrefabInstance:
     - target: {fileID: 6147826009795423660, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
       propertyPath: m_ConstrainProportionsScale
       value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820109096951183267, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 2.6231947
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820109096951183267, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 3.9606423
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820109096951183267, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 0.1243
-      objectReference: {fileID: 0}
-    - target: {fileID: 8820109096951183267, guid: 90a9a18f801fe7b4a87cce955e3f3a9c, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0.0215
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
