@@ -37,7 +37,7 @@ Path("Assets/Resources/VuforiaConfiguration.asset").write_text(configuration, en
 
 settings = Path("ProjectSettings/ProjectSettings.asset")
 contents = settings.read_text(encoding="utf-8")
-contents, replaced = re.subn(
+updated, replaced = re.subn(
     r"^([ \t]*AndroidMinSdkVersion:)[ \t]*(\d+)[ \t]*$",
     lambda match: f"{match.group(1)} {max(29, int(match.group(2)))}",
     contents,
@@ -45,4 +45,5 @@ contents, replaced = re.subn(
 )
 if replaced != 1:
     raise SystemExit("Could not locate exactly one AndroidMinSdkVersion in Player Settings.")
-settings.write_text(contents, encoding="utf-8")
+if updated != contents:
+    settings.write_text(updated, encoding="utf-8")
