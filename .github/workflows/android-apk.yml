@@ -59,9 +59,8 @@ jobs:
           buildName: belaunity3d
           allowDirtyBuild: true
 
-      - name: Assemble installable APK with Gradle
+            - name: Assemble installable APK with Gradle
         run: |
-          # Use the bundled SDK, JDK and Gradle with the runner's network.
           docker run --rm --network host \
             --volume "$PWD/build/Android:/export" \
             "$UNITY_ANDROID_IMAGE" /bin/bash -e -u -o pipefail -c '
@@ -74,8 +73,23 @@ jobs:
                 echo "Expected one exported Unity Gradle project under /export."
                 exit 1
               fi
-              cd "$(dirname "${settings[0]}")"
-              "$android_player/Tools/gradle/bin/gradle" --no-daemon --info --stacktrace :launcher:assembleDebug
+              project_dir="$(dirname "${settings[0]}")"
+              cd "$project_dir"
+
+              if [ -x ./gradlew ]; then
+                gradle_bin=./gradlew
+              else
+                gradle_bin="$(find "$android_player" -type f -path "*/bin/gradle" | head -n 1)"
+              fi
+
+              if [ -z "${gradle_bin:-}" ]; then
+                echo "Gradle nggak ketemu. Isi AndroidPlayer:"
+                ls -la "$android_player" "$android_player/Tools" || true
+                exit 1
+              fi
+              echo "Pakai Gradle: $gradle_bin"
+
+              "$gradle_bin" --no-daemon --info --stacktrace :launcher:assembleDebug
               install -m 644 launcher/build/outputs/apk/debug/launcher-debug.apk /export/belaunity3d.apk
             '
 
