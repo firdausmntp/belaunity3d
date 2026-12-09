@@ -28,6 +28,9 @@ public sealed class ArVideoExperience : MonoBehaviour
     private Material videoMaterial;
     private MeshRenderer videoSurface;
     private GameObject transportControls;
+    private Button playButton;
+    private Button pauseButton;
+    private Button stopButton;
     private RectTransform safeArea;
     private Rect lastSafeArea;
     private Vector2Int lastScreenSize;
@@ -35,6 +38,7 @@ public sealed class ArVideoExperience : MonoBehaviour
     private Text statusText;
     private bool markerTracked;
     private bool playRequested;
+    private bool preparing;
     private bool showVideo;
     private bool changingScene;
 
@@ -96,6 +100,7 @@ public sealed class ArVideoExperience : MonoBehaviour
         screen.name = "Layar Video";
         screen.transform.SetParent(imageTarget.transform, false);
         screen.transform.localPosition = Vector3.up * 0.001f;
+        screen.transform.localRotation = Quaternion.AngleAxis(180f, Vector3.up);
         float videoAspect = (float)clip.width / clip.height;
         float markerAspect = (float)markerImage.width / markerImage.height;
         float videoWidth = Mathf.Min(markerWidth, markerWidth / markerAspect * videoAspect);
@@ -161,11 +166,16 @@ public sealed class ArVideoExperience : MonoBehaviour
         }
 
         SetStatus("Menyiapkan video…");
+        if (preparing)
+            return;
+
+        preparing = true;
         player.Prepare();
     }
 
     private void OnVideoPrepared(VideoPlayer preparedPlayer)
     {
+        preparing = false;
         if (!markerTracked || !playRequested)
             return;
 
@@ -186,6 +196,7 @@ public sealed class ArVideoExperience : MonoBehaviour
     private void StopVideo()
     {
         playRequested = false;
+        preparing = false;
         showVideo = false;
         player.Stop();
         videoSurface.enabled = false;
@@ -195,6 +206,7 @@ public sealed class ArVideoExperience : MonoBehaviour
     private void OnVideoError(VideoPlayer source, string message)
     {
         playRequested = false;
+        preparing = false;
         showVideo = false;
         videoSurface.enabled = false;
         SetStatus("Video gagal diputar. Coba tekan Putar lagi.");
@@ -257,13 +269,13 @@ public sealed class ArVideoExperience : MonoBehaviour
         transport.anchoredPosition = new Vector2(0, 44);
         transport.sizeDelta = Vector2.zero;
         var size = new Vector2(150, 62);
-        AddButton(transport, "Putar", new Vector2(0.5f, 0.5f), new Vector2(-160, 0), size, AccentColor, PlayVideo);
-        AddButton(transport, "Jeda", new Vector2(0.5f, 0.5f), Vector2.zero, size, ButtonColor, PauseVideo);
-        AddButton(transport, "Berhenti", new Vector2(0.5f, 0.5f), new Vector2(160, 0), size, ButtonColor, StopVideo);
+        playButton = AddButton(transport, "Putar", new Vector2(0.5f, 0.5f), new Vector2(-160, 0), size, AccentColor, PlayVideo);
+        pauseButton = AddButton(transport, "Jeda", new Vector2(0.5f, 0.5f), Vector2.zero, size, ButtonColor, PauseVideo);
+        stopButton = AddButton(transport, "Berhenti", new Vector2(0.5f, 0.5f), new Vector2(160, 0), size, ButtonColor, StopVideo);
         transportControls.SetActive(false);
     }
 
-    private void AddButton(RectTransform parent, string caption, Vector2 anchor, Vector2 position, Vector2 size,
+    private Button AddButton(RectTransform parent, string caption, Vector2 anchor, Vector2 position, Vector2 size,
         Color color, UnityAction action)
     {
         var buttonObject = new GameObject(caption, typeof(RectTransform), typeof(Image), typeof(Button));
@@ -278,6 +290,7 @@ public sealed class ArVideoExperience : MonoBehaviour
         button.targetGraphic = image;
         button.onClick.AddListener(action);
         AddLabel(rect, caption, 27, FontStyle.Bold);
+        return button;
     }
 
     private Text AddLabel(RectTransform parent, string caption, int size, FontStyle style)
@@ -303,6 +316,9 @@ public sealed class ArVideoExperience : MonoBehaviour
     private void SetStatus(string message)
     {
         statusText.text = message;
+        playButton.interactable = markerTracked && !playRequested;
+        pauseButton.interactable = markerTracked && showVideo && playRequested;
+        stopButton.interactable = markerTracked && (showVideo || playRequested);
     }
 
     private void ChangeScene(string sceneName)
