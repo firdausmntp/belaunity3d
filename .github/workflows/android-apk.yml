@@ -74,15 +74,37 @@ jobs:
           buildName: belaunity3d
           allowDirtyBuild: true
 
+      - name: Cache Gradle dependencies and build cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            .gradle-cache/caches
+            .gradle-cache/wrapper
+          key: Gradle-Android-${{ hashFiles('Packages/manifest.json', 'Packages/packages-lock.json', 'ProjectSettings/ProjectSettings.asset', '.github/workflows/android-apk.yml') }}
+          restore-keys: |
+            Gradle-Android-
+
       - name: Assemble installable APK with Gradle
         run: |
-          # Use the bundled SDK, JDK and Gradle with the runner's network.
+          # Use the bundled SDK, JDK and Gradle with the runner's network and persistent cache.
+          mkdir -p "$PWD/.gradle-cache"
           docker run --rm --network host \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
             --volume "$PWD/build/Android:/export" \
+            --volume "$PWD/.gradle-cache:/gradle-home" \
             "$UNITY_ANDROID_IMAGE" /bin/bash -e -u -o pipefail -c '
+              cleanup() {
+                rm -f /gradle-home/caches/modules-2/modules-2.lock || true
+                rm -rf /gradle-home/caches/*/plugin-resolution || true
+                chown -R "$HOST_UID:$HOST_GID" /gradle-home /export || true
+              }
+              trap cleanup EXIT
+
               android_player=/opt/unity/Editor/Data/PlaybackEngines/AndroidPlayer
               export JAVA_HOME="$android_player/OpenJDK"
               export ANDROID_HOME="$android_player/SDK"
+              export GRADLE_USER_HOME=/gradle-home
 
               mapfile -t settings < <(find /export -maxdepth 3 -name settings.gradle -type f)
               if (( ${#settings[@]} != 1 )); then
@@ -96,8 +118,10 @@ jobs:
                 exit 1
               fi
               cd "$(dirname "${settings[0]}")"
-              "$JAVA_HOME/bin/java" -cp "${launchers[0]}" \
-                org.gradle.launcher.GradleMain --no-daemon --info --stacktrace :launcher:assembleDebug
+              "$JAVA_HOME/bin/java" -Xmx4096m -cp "${launchers[0]}" \
+                org.gradle.launcher.GradleMain \
+                --no-daemon --build-cache --parallel --stacktrace \
+                :launcher:assembleDebug
               install -m 644 launcher/build/outputs/apk/debug/launcher-debug.apk /export/belaunity3d.apk
             '
 
